@@ -72,6 +72,38 @@ input[type="range"]::-moz-range-thumb {
   box-shadow: 0 0 15px rgba(250, 204, 21, 0.15);
 }
 
+/* Walking Distance Mode Active States */
+.distance-btn.dist-5.active {
+  background-color: rgba(127, 29, 29, 0.35);
+  border-color: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.2);
+}
+
+.distance-btn.dist-10.active {
+  background-color: rgba(120, 53, 15, 0.35);
+  border-color: #f59e0b;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.2);
+}
+
+.distance-btn.dist-15.active {
+  background-color: rgba(12, 74, 110, 0.35);
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+}
+
+/* Distance Summary Card Subtle Lift */
+.distance-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Dynamic Insight Panel Transition */
+#sim-distance-insight {
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
 /* Mobile Drawer Smooth Transition Fix */
 #mobile-drawer.open {
   opacity: 1 !important;

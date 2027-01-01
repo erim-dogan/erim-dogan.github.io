@@ -23,29 +23,82 @@ document.addEventListener('DOMContentLoaded', () => {
     link.addEventListener('click', closeDrawer);
   });
 
-  // 2. Interactive Decibel & Urban Stress Simulator
+  // 2. Interactive Decibel & Urban Stress Simulator + Walking Distance Mode
   const simSlider = document.getElementById('sim-slider');
   const simDbText = document.getElementById('sim-db-text');
+  const simModeLabel = document.getElementById('sim-mode-label');
   const simStatusBadge = document.getElementById('sim-status-badge');
   const simBar = document.getElementById('sim-bar');
+  const simDistanceInsight = document.getElementById('sim-distance-insight');
   const presetStadium = document.getElementById('preset-stadium');
   const presetStreet = document.getElementById('preset-street');
   const presetQuiet = document.getElementById('preset-quiet');
   const presetBtns = document.querySelectorAll('.preset-btn');
+  const distanceBtns = document.querySelectorAll('.distance-btn');
+  const jumpDistanceBtns = document.querySelectorAll('[data-jump-distance]');
 
-  function updateSimulator(dbValue) {
-    // Clamp values between 30 and 120
+  const walkIconSvg = (colorClass) => `
+    <svg class="w-4 h-4 ${colorClass} mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="13" cy="4.5" r="2"/>
+      <path d="M12.5 8.5 11 13.5"/>
+      <path d="M11 13.5 14.5 16.5 15.5 21"/>
+      <path d="M11 13.5 8.5 17 6.5 21"/>
+      <path d="M8 12.5 10 10 12.5 9 15 11.5 17.5 11"/>
+    </svg>
+  `;
+
+  const DISTANCE_DATA = {
+    '5': {
+      db: 108,
+      title: '5 Dk · Stadyum Dibi',
+      stat: '%100 Ciddi Etki',
+      detail: 'Tezahürat, kalabalık ve eve dönüş trafiği',
+      sample: '3 katılımcı',
+      colorClass: 'text-red-400',
+      borderClass: 'border-red-500/40',
+      bgClass: 'bg-red-950/25'
+    },
+    '10': {
+      db: 96,
+      title: '10 Dk · Orta Halka',
+      stat: '%100 Korna ve Trafik',
+      detail: 'Cam kapatma, iş/okul sonrası dinlenememe',
+      sample: '3 katılımcı',
+      colorClass: 'text-yellow-400',
+      borderClass: 'border-yellow-500/40',
+      bgClass: 'bg-yellow-950/20'
+    },
+    '15': {
+      db: 82,
+      title: '15+ Dk · Dış Çeper',
+      stat: '%100 Etkileniyor (Korna ve trafik)',
+      detail: 'Otopark krizi, metro/tramvay kalabalığı, uyku bölünmesi',
+      sample: '5 katılımcı',
+      colorClass: 'text-sky-400',
+      borderClass: 'border-sky-400/40',
+      bgClass: 'bg-sky-950/25'
+    }
+  };
+
+  function resetInsightBox() {
+    if (!simDistanceInsight) return;
+    simDistanceInsight.className = 'mt-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800 text-xs sm:text-sm text-slate-300 flex items-start gap-3';
+    simDistanceInsight.innerHTML = `
+      <i class="fa-solid fa-circle-info text-slate-400 mt-0.5 shrink-0"></i>
+      <span>Yürüme mesafesine göre saha anketi özetini görmek için yukarıdan <strong>5 Dk</strong>, <strong>10 Dk</strong> veya <strong>15+ Dk</strong> seçin.</span>
+    `;
+  }
+
+  function updateSimulator(dbValue, modeText = 'Mevcut Seviye') {
     const val = Math.max(30, Math.min(120, dbValue));
-    
-    // Update Slider & Text
+
     if (simSlider) simSlider.value = val;
+    if (simModeLabel) simModeLabel.innerText = modeText;
     if (simDbText) simDbText.innerHTML = `${val} <span class="text-xl font-bold">dB</span>`;
 
-    // Percentage for width (30 dB = 0%, 120 dB = 100%)
     const percent = ((val - 30) / 90) * 100;
     if (simBar) simBar.style.width = `${percent}%`;
 
-    // Status Badge & Color Rules
     if (val < 65) {
       simDbText.className = 'text-4xl sm:text-5xl font-black text-green-400';
       simStatusBadge.className = 'px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-green-950/80 text-green-400 border border-green-800/60';
@@ -61,38 +114,89 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function selectDistance(key) {
+    const data = DISTANCE_DATA[key];
+    if (!data) return;
+
+    presetBtns.forEach(btn => btn.classList.remove('active'));
+    distanceBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.distance === key);
+    });
+
+    updateSimulator(data.db, `${data.title} · Temsili Seviye`);
+
+    if (simDistanceInsight) {
+      simDistanceInsight.className = `mt-4 p-4 rounded-2xl ${data.bgClass} border ${data.borderClass} text-xs sm:text-sm text-slate-200 flex items-start gap-3`;
+      simDistanceInsight.innerHTML = `
+        ${walkIconSvg(data.colorClass)}
+        <div>
+          <strong class="${data.colorClass}">${data.stat}</strong>
+          <span class="text-slate-400"> (${data.sample})</span>
+          <span class="text-slate-300"> — Öne çıkan: ${data.detail}.</span>
+        </div>
+      `;
+    }
+  }
+
   // Slider Event Listener
   if (simSlider) {
     simSlider.addEventListener('input', (e) => {
       presetBtns.forEach(btn => btn.classList.remove('active'));
-      updateSimulator(parseInt(e.target.value, 10));
+      distanceBtns.forEach(btn => btn.classList.remove('active'));
+      resetInsightBox();
+      updateSimulator(parseInt(e.target.value, 10), 'Özel Seviye');
     });
   }
 
-  // Preset Button Event Listeners
+  // Scenario Preset Listeners
   if (presetStadium) {
     presetStadium.addEventListener('click', () => {
+      distanceBtns.forEach(btn => btn.classList.remove('active'));
       presetBtns.forEach(btn => btn.classList.remove('active'));
       presetStadium.classList.add('active');
-      updateSimulator(110);
+      resetInsightBox();
+      updateSimulator(110, 'Mevcut Seviye');
     });
   }
 
   if (presetStreet) {
     presetStreet.addEventListener('click', () => {
+      distanceBtns.forEach(btn => btn.classList.remove('active'));
       presetBtns.forEach(btn => btn.classList.remove('active'));
       presetStreet.classList.add('active');
-      updateSimulator(105);
+      resetInsightBox();
+      updateSimulator(105, 'Mevcut Seviye');
     });
   }
 
   if (presetQuiet) {
     presetQuiet.addEventListener('click', () => {
+      distanceBtns.forEach(btn => btn.classList.remove('active'));
       presetBtns.forEach(btn => btn.classList.remove('active'));
       presetQuiet.classList.add('active');
-      updateSimulator(40);
+      resetInsightBox();
+      updateSimulator(40, 'Mevcut Seviye');
     });
   }
+
+  // Walking Distance Button Listeners
+  distanceBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectDistance(btn.dataset.distance);
+    });
+  });
+
+  // Jump from Summary Cards to Simulator
+  jumpDistanceBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.jumpDistance;
+      selectDistance(key);
+      const simSection = document.getElementById('simulator');
+      if (simSection) {
+        simSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
 
   // Initialize Simulator with 105 dB default
   updateSimulator(105);
@@ -103,20 +207,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   tabBtns.forEach((btn, index) => {
     btn.addEventListener('click', () => {
-      // Reset all buttons
       tabBtns.forEach(b => {
         b.classList.remove('active', 'border-yellow-400', 'text-yellow-400');
         b.classList.add('border-transparent', 'text-slate-400');
       });
 
-      // Activate clicked button
       btn.classList.add('active', 'border-yellow-400', 'text-yellow-400');
       btn.classList.remove('border-transparent', 'text-slate-400');
 
-      // Hide all panels
       tabPanels.forEach(panel => panel.classList.add('hidden'));
 
-      // Show selected panel
       const activePanel = document.getElementById(`tab-content-${index + 1}`);
       if (activePanel) activePanel.classList.remove('hidden');
     });
